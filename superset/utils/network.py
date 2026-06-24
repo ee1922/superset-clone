@@ -16,6 +16,7 @@
 # under the License.
 import ipaddress
 import platform
+import re
 import socket
 import subprocess
 
@@ -104,6 +105,13 @@ def is_hostname_valid(host: str) -> bool:
         return False
 
 
+_SAFE_HOST_RE = re.compile(
+    r"^(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*"
+    r"|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$"
+)
+
+
 def is_host_up(host: str) -> bool:
     """
     Ping a host to see if it's up.
@@ -111,6 +119,8 @@ def is_host_up(host: str) -> bool:
     Note that if we don't get a response the host might still be up,
     since many firewalls block ICMP packets.
     """
+    if not _SAFE_HOST_RE.match(host):
+        return False
     param = "-n" if platform.system().lower() == "windows" else "-c"
     command = ["ping", param, "1", host]
     try:
