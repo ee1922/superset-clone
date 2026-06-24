@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 import pytest
 
-from superset.utils.network import is_safe_host
+from superset.utils.network import is_host_up, is_safe_host
 
 
 @pytest.mark.parametrize(
@@ -131,3 +131,31 @@ def test_is_safe_host_rejects_cgnat_range() -> None:
         return_value=[(None, None, None, None, ("100.100.100.200", 0))],
     ):
         assert is_safe_host("cgnat-host") is False
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        # Valid hostnames
+        ("example.com", True),
+        ("sub.example.com", True),
+        ("a-b.example.com", True),
+        ("192.168.1.1", True),
+        ("8.8.8.8", True),
+        # Malicious / malformed hostnames that must be rejected
+        ("host; rm -rf /", False),
+        ("host\ninjection", False),
+        ("host\x00null", False),
+        ("-leading-dash.com", False),
+        ("host$(cmd)", False),
+        ("host`cmd`", False),
+        ("host|pipe", False),
+        ("", False),
+    ],
+)
+def test_is_host_up_validates_hostname(host: str, expected: bool) -> None:
+    """is_host_up must reject hostnames containing shell metacharacters."""
+    with patch("superset.utils.network.subprocess.call", return_value=0):
+        result = is_host_up(host)
+    if not expected:
+        assert result is False
