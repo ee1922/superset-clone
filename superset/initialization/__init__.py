@@ -242,6 +242,11 @@ class SupersetAppInitializer:  # pylint: disable=too-many-public-methods
 
         self.superset_app.register_blueprint(health_blueprint)
 
+        # Register Devin automation blueprint
+        from superset.devin_automation.api import devin_automation_blueprint
+
+        self.superset_app.register_blueprint(devin_automation_blueprint)
+
         #
         # Setup API views
         #
