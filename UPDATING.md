@@ -24,6 +24,13 @@ assists people when migrating to a new version.
 
 ## Next
 
+### CORS disabled by default
+
+`ENABLE_CORS` now defaults to `False`. Previously CORS was enabled out of the
+box, which is a fail-open default. Deployments that rely on cross-origin
+requests must now opt in by setting `ENABLE_CORS = True` (and configuring
+`CORS_OPTIONS`) in `superset_config.py`.
+
 ### Pivot table First/Last aggregations follow data order
 
 The pivot table chart's `First` and `Last` aggregations now return the first and last value in data (query result) order, instead of effectively returning the minimum and maximum. Existing pivot tables that use these aggregations for totals/subtotals may show different values after upgrading. For deterministic results, ensure the underlying query has a stable sort order.
