@@ -36,6 +36,25 @@ from superset.views.base import (
 
 logger = logging.getLogger(__name__)
 
+# Fields that a user is allowed to mutate via ``TabStateView.put()``. This
+# whitelist prevents mass-assignment of sensitive columns such as ``user_id``
+# (which controls tab ownership) or audit columns.
+_MUTABLE_FIELDS = frozenset(
+    {
+        "autorun",
+        "catalog",
+        "database_id",
+        "extra_json",
+        "hide_left_bar",
+        "label",
+        "latest_query_id",
+        "query_limit",
+        "schema",
+        "sql",
+        "template_params",
+    }
+)
+
 
 class SavedQueryView(BaseSupersetView):
     route_base = "/savedqueryview"
@@ -153,7 +172,11 @@ class TabStateView(BaseSupersetView):
             return Response(status=403)
 
         try:
-            fields = {k: json.loads(v) for k, v in request.form.to_dict().items()}
+            fields = {
+                k: json.loads(v)
+                for k, v in request.form.to_dict().items()
+                if k in _MUTABLE_FIELDS
+            }
             db.session.query(TabState).filter_by(id=tab_state_id).update(fields)
             db.session.commit()
             return json_success(json.dumps(tab_state_id))

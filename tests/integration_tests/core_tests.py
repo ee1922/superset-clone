@@ -712,6 +712,48 @@ class TestCore(SupersetTestCase):
         response = self.client.put(f"/tabstateview/{tab_state_id}", data=data)
         assert response.status_code == 200
 
+    def test_tabstate_update_ignores_non_whitelisted_fields(self):
+        """
+        The tabstateview PUT endpoint should ignore fields that are not
+        explicitly whitelisted, preventing mass-assignment of sensitive
+        columns such as ``user_id`` (tab ownership).
+        """
+        self.login(ADMIN_USERNAME)
+        # create a tab
+        data = {
+            "queryEditor": json.dumps(
+                {
+                    "name": "Untitled Query foo",
+                    "dbId": 1,
+                    "schema": None,
+                    "autorun": False,
+                    "sql": "SELECT ...",
+                    "queryLimit": 1000,
+                }
+            )
+        }
+        resp = self.get_json_resp("/tabstateview/", data=data)
+        tab_state_id = resp["id"]
+        original_owner_id = self.get_json_resp(f"/tabstateview/{tab_state_id}")[
+            "user_id"
+        ]
+
+        # attempt to overwrite a non-whitelisted column alongside a valid one
+        response = self.client.put(
+            f"/tabstateview/{tab_state_id}",
+            data={
+                "label": json.dumps("renamed"),
+                "user_id": json.dumps(original_owner_id + 1),
+            },
+        )
+        assert response.status_code == 200
+
+        payload = self.get_json_resp(f"/tabstateview/{tab_state_id}")
+        # whitelisted field was applied
+        assert payload["label"] == "renamed"
+        # non-whitelisted field was ignored (ownership preserved)
+        assert payload["user_id"] == original_owner_id
+
     def test_virtual_table_explore_visibility(self):
         # test that default visibility it set to True
         database = superset.utils.database.get_example_database()
