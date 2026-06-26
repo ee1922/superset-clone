@@ -16,6 +16,7 @@
 # under the License.
 # pylint: disable=import-outside-toplevel, unused-argument, redefined-outer-name, invalid-name
 
+from collections.abc import Callable, Iterator
 from functools import partial
 from typing import Any, TYPE_CHECKING
 
@@ -312,3 +313,40 @@ def test_full_setting(
     assert dttm_col.is_dttm
     assert dttm_col.python_date_format == "epoch_s"
     assert dttm_col.expression == "CAST(dttm as INTEGER)"
+
+
+@pytest.fixture
+def reload_config() -> Iterator[Callable[[], Any]]:
+    """Reload ``superset.config`` and restore its default state afterwards."""
+    import importlib
+
+    def _reload() -> Any:
+        return importlib.reload(importlib.import_module("superset.config"))
+
+    yield _reload
+    _reload()
+
+
+def test_smtp_password_defaults_to_empty(
+    monkeypatch: pytest.MonkeyPatch, reload_config: Any
+) -> None:
+    """
+    ``SMTP_PASSWORD`` should default to an empty string and not ship a
+    hardcoded credential in the default config.
+    """
+    monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+    config = reload_config()
+    assert config.SMTP_PASSWORD == ""
+
+
+def test_smtp_password_read_from_env(
+    monkeypatch: pytest.MonkeyPatch, reload_config: Any
+) -> None:
+    """
+    ``SMTP_PASSWORD`` should be sourced from the ``SMTP_PASSWORD`` environment
+    variable when it is set.
+    """
+    expected = "s3cr3t"  # noqa: S105
+    monkeypatch.setenv("SMTP_PASSWORD", expected)
+    config = reload_config()
+    assert config.SMTP_PASSWORD == expected
