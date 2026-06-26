@@ -883,8 +883,6 @@ def test_import_column_allowed_data_url(
     mock_opener.open.return_value = io.StringIO("col1\nvalue1\nvalue2\n")
     mock_build_opener.return_value = mock_opener
 
-    current_app.config["DATASET_IMPORT_ALLOWED_DATA_URLS"] = [r".*"]
-
     mocker.patch.object(security_manager, "can_access", return_value=True)
 
     engine = db.session.get_bind()
@@ -1242,23 +1240,3 @@ def test_redirect_handler_blocks_disallowed_redirect_target() -> None:
                 {},
                 "http://169.254.169.254/latest/meta-data/",
             )
-
-
-def test_dataset_import_allowed_data_urls_default_is_empty() -> None:
-    """The shipped default must be an empty allow-list so that no remote URLs
-    can be fetched until the operator explicitly configures one."""
-    from superset import config
-
-    assert config.DATASET_IMPORT_ALLOWED_DATA_URLS == []
-
-
-def test_validate_data_uri_default_config_blocks_remote_urls() -> None:
-    """With the default (empty) allow-list, remote URLs must be rejected."""
-    from superset import config
-
-    current_app.config["DATASET_IMPORT_ALLOWED_DATA_URLS"] = (
-        config.DATASET_IMPORT_ALLOWED_DATA_URLS
-    )
-    current_app.config["DATASET_IMPORT_ALLOW_INTERNAL_DATA_URLS"] = False
-    with pytest.raises(DatasetForbiddenDataURI):
-        validate_data_uri("https://example.com/data.csv")

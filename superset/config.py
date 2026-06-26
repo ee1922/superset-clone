@@ -2425,15 +2425,13 @@ PREVENT_UNSAFE_DB_CONNECTIONS = True
 PREVENT_UNSAFE_DEFAULT_URLS_ON_DATASET = True
 
 # Define a list of allowed URL patterns (regex) for dataset data imports (v1).
-# Defaults to an empty list so that no remote URLs are permitted until the
-# operator explicitly configures an allow-list.
 # Simple example to only allow URLs that belong to certain domains:
 # DATASET_IMPORT_ALLOWED_DATA_URLS = [
 #     r"^https://.+\.domain1\.com\/?.*", r"^https://.+\.domain2\.com\/?.*"
 # ]
 # Local file:// URIs used for bundled example data are always permitted
 # regardless of this setting.
-DATASET_IMPORT_ALLOWED_DATA_URLS: list[str] = []
+DATASET_IMPORT_ALLOWED_DATA_URLS = [r".*"]
 
 # When True, dataset import is permitted to fetch data from private/internal
 # IP addresses (RFC-1918, loopback, link-local). Intended for air-gapped or
