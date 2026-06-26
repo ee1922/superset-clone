@@ -24,6 +24,17 @@ assists people when migrating to a new version.
 
 ## Next
 
+### Dataset import data URLs blocked by default
+
+`DATASET_IMPORT_ALLOWED_DATA_URLS` now defaults to an empty list (`[]`) instead of the wildcard `[r".*"]`. With the previous default, dataset imports (v1) could fetch data from any remote URL. No remote URLs are permitted until an operator explicitly configures an allow-list. Bundled `file://` example data remains permitted regardless of this setting. Deployments that rely on importing datasets that reference remote data URLs must set `DATASET_IMPORT_ALLOWED_DATA_URLS` in `superset_config.py` to the patterns they trust, e.g.:
+
+```python
+DATASET_IMPORT_ALLOWED_DATA_URLS = [
+    r"^https://.+\.domain1\.com\/?.*",
+    r"^https://.+\.domain2\.com\/?.*",
+]
+```
+
 ### Pivot table First/Last aggregations follow data order
 
 The pivot table chart's `First` and `Last` aggregations now return the first and last value in data (query result) order, instead of effectively returning the minimum and maximum. Existing pivot tables that use these aggregations for totals/subtotals may show different values after upgrading. For deterministic results, ensure the underlying query has a stable sort order.
