@@ -113,6 +113,33 @@ def test_expiry(app_context: AppContext, cache: SupersetMetastoreCache) -> None:
     cache.delete(FIRST_KEY)
 
 
+def test_factory_defaults_to_json_codec(app_context: AppContext) -> None:
+    from flask import current_app
+
+    cache = SupersetMetastoreCache.factory(
+        app=current_app._get_current_object(),
+        config={"CACHE_KEY_PREFIX": "test"},
+        args=[],
+        kwargs={},
+    )
+    assert isinstance(cache, SupersetMetastoreCache)
+    assert isinstance(cache.codec, JsonKeyValueCodec)
+
+
+def test_factory_respects_explicit_codec(app_context: AppContext) -> None:
+    from flask import current_app
+
+    codec = PickleKeyValueCodec()
+    cache = SupersetMetastoreCache.factory(
+        app=current_app._get_current_object(),
+        config={"CACHE_KEY_PREFIX": "test", "CODEC": codec},
+        args=[],
+        kwargs={},
+    )
+    assert isinstance(cache, SupersetMetastoreCache)
+    assert cache.codec is codec
+
+
 @pytest.mark.parametrize(
     "input_,codec,expected_result",
     [
