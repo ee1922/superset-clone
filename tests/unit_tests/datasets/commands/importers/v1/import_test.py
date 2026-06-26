@@ -883,6 +883,8 @@ def test_import_column_allowed_data_url(
     mock_opener.open.return_value = io.StringIO("col1\nvalue1\nvalue2\n")
     mock_build_opener.return_value = mock_opener
 
+    current_app.config["DATASET_IMPORT_ALLOWED_DATA_URLS"] = [r".*"]
+
     mocker.patch.object(security_manager, "can_access", return_value=True)
 
     engine = db.session.get_bind()
