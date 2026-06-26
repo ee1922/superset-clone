@@ -312,3 +312,80 @@ def test_full_setting(
     assert dttm_col.is_dttm
     assert dttm_col.python_date_format == "epoch_s"
     assert dttm_col.expression == "CAST(dttm as INTEGER)"
+
+
+@pytest.mark.parametrize(
+    "env_value,expected",
+    [
+        (None, False),
+        ("False", False),
+        ("true", True),
+        ("True", True),
+        ("TRUE", True),
+        ("anything-else", False),
+    ],
+)
+def test_talisman_force_https_configurable(
+    monkeypatch: pytest.MonkeyPatch,
+    env_value: "str | None",
+    expected: bool,
+) -> None:
+    """
+    ``TALISMAN_FORCE_HTTPS`` should drive Talisman's ``force_https`` setting.
+    """
+    import importlib
+
+    from superset import config
+
+    if env_value is None:
+        monkeypatch.delenv("TALISMAN_FORCE_HTTPS", raising=False)
+    else:
+        monkeypatch.setenv("TALISMAN_FORCE_HTTPS", env_value)
+
+    try:
+        importlib.reload(config)
+        assert config.TALISMAN_FORCE_HTTPS is expected
+        assert config.TALISMAN_CONFIG["force_https"] is expected
+        assert config.TALISMAN_DEV_CONFIG["force_https"] is expected
+    finally:
+        monkeypatch.delenv("TALISMAN_FORCE_HTTPS", raising=False)
+        importlib.reload(config)
+
+
+@pytest.mark.parametrize(
+    "env_value,expected",
+    [
+        (None, False),
+        ("False", False),
+        ("true", True),
+        ("True", True),
+        ("TRUE", True),
+        ("anything-else", False),
+    ],
+)
+def test_talisman_session_cookie_secure_configurable(
+    monkeypatch: pytest.MonkeyPatch,
+    env_value: "str | None",
+    expected: bool,
+) -> None:
+    """
+    ``TALISMAN_SESSION_COOKIE_SECURE`` should drive Talisman's
+    ``session_cookie_secure`` setting.
+    """
+    import importlib
+
+    from superset import config
+
+    if env_value is None:
+        monkeypatch.delenv("TALISMAN_SESSION_COOKIE_SECURE", raising=False)
+    else:
+        monkeypatch.setenv("TALISMAN_SESSION_COOKIE_SECURE", env_value)
+
+    try:
+        importlib.reload(config)
+        assert config.TALISMAN_SESSION_COOKIE_SECURE is expected
+        assert config.TALISMAN_CONFIG["session_cookie_secure"] is expected
+        assert config.TALISMAN_DEV_CONFIG["session_cookie_secure"] is expected
+    finally:
+        monkeypatch.delenv("TALISMAN_SESSION_COOKIE_SECURE", raising=False)
+        importlib.reload(config)
