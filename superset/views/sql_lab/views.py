@@ -51,6 +51,28 @@ def _get_owner_id(tab_state_id: int) -> int:
     return db.session.query(TabState.user_id).filter_by(id=tab_state_id).scalar()
 
 
+# Fields a user is allowed to mutate via TabStateView.put(). Anything outside
+# this set (e.g. ``user_id``, ``id``, audit columns) must never be assignable
+# from request data to prevent mass-assignment / ownership takeover.
+_MUTABLE_FIELDS = frozenset(
+    {
+        "active",
+        "autorun",
+        "catalog",
+        "database_id",
+        "extra_json",
+        "hide_left_bar",
+        "label",
+        "latest_query_id",
+        "query_limit",
+        "saved_query_id",
+        "schema",
+        "sql",
+        "template_params",
+    }
+)
+
+
 class TabStateView(BaseSupersetView):
     @has_access_api
     @expose("/", methods=("POST",))
@@ -153,7 +175,11 @@ class TabStateView(BaseSupersetView):
             return Response(status=403)
 
         try:
-            fields = {k: json.loads(v) for k, v in request.form.to_dict().items()}
+            fields = {
+                k: json.loads(v)
+                for k, v in request.form.to_dict().items()
+                if k in _MUTABLE_FIELDS
+            }
             db.session.query(TabState).filter_by(id=tab_state_id).update(fields)
             db.session.commit()
             return json_success(json.dumps(tab_state_id))
