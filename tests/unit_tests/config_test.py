@@ -16,6 +16,7 @@
 # under the License.
 # pylint: disable=import-outside-toplevel, unused-argument, redefined-outer-name, invalid-name
 
+import importlib
 from functools import partial
 from typing import Any, TYPE_CHECKING
 
@@ -312,3 +313,35 @@ def test_full_setting(
     assert dttm_col.is_dttm
     assert dttm_col.python_date_format == "epoch_s"
     assert dttm_col.expression == "CAST(dttm as INTEGER)"
+
+
+@pytest.mark.parametrize(
+    "env_value, expected",
+    [
+        (None, ""),
+        ("s3cret", "s3cret"),
+    ],
+)
+def test_smtp_password_sourced_from_env(
+    monkeypatch: pytest.MonkeyPatch,
+    env_value: str | None,
+    expected: str,
+) -> None:
+    """
+    ``SMTP_PASSWORD`` is read from the ``SMTP_PASSWORD`` environment variable and
+    defaults to an empty string so no credential ships in the default config.
+    """
+    import superset.config
+
+    if env_value is None:
+        monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+    else:
+        monkeypatch.setenv("SMTP_PASSWORD", env_value)
+
+    try:
+        importlib.reload(superset.config)
+        assert superset.config.SMTP_PASSWORD == expected
+    finally:
+        # Restore the module to its baseline so other tests are unaffected.
+        monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+        importlib.reload(superset.config)
