@@ -385,3 +385,13 @@ def test_talisman_https_settings_sourced_from_env(
         # Restore the module to its baseline so other tests are unaffected.
         monkeypatch.delenv(env_var, raising=False)
         importlib.reload(superset.config)
+
+
+def test_enable_cors_disabled_by_default() -> None:
+    """
+    ``ENABLE_CORS`` defaults to ``False`` so CORS is fail-closed; operators who
+    need cross-origin requests must explicitly opt in.
+    """
+    import superset.config
+
+    assert superset.config.ENABLE_CORS is False

@@ -1246,9 +1246,11 @@ EXPLORE_FORM_DATA_CACHE_CONFIG: CacheConfig = {
 STORE_CACHE_KEYS_IN_METADATA_DB = False
 
 # CORS Options
+# Disabled by default (fail-closed); operators who need cross-origin requests
+# must explicitly opt in.
 # NOTE: enabling this requires installing the cors-related python dependencies
 # `pip install .[cors]` or `pip install apache_superset[cors]`, depending
-ENABLE_CORS = True
+ENABLE_CORS = False
 CORS_OPTIONS: dict[Any, Any] = {
     "origins": [
         "https://tile.openstreetmap.org",
@@ -2437,13 +2439,15 @@ PREVENT_UNSAFE_DB_CONNECTIONS = True
 PREVENT_UNSAFE_DEFAULT_URLS_ON_DATASET = True
 
 # Define a list of allowed URL patterns (regex) for dataset data imports (v1).
+# Defaults to an empty list so that no remote URLs are permitted until the
+# operator explicitly configures an allow-list.
 # Simple example to only allow URLs that belong to certain domains:
 # DATASET_IMPORT_ALLOWED_DATA_URLS = [
 #     r"^https://.+\.domain1\.com\/?.*", r"^https://.+\.domain2\.com\/?.*"
 # ]
 # Local file:// URIs used for bundled example data are always permitted
 # regardless of this setting.
-DATASET_IMPORT_ALLOWED_DATA_URLS = [r".*"]
+DATASET_IMPORT_ALLOWED_DATA_URLS: list[str] = []
 
 # When True, dataset import is permitted to fetch data from private/internal
 # IP addresses (RFC-1918, loopback, link-local). Intended for air-gapped or
