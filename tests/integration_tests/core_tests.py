@@ -46,7 +46,7 @@ from superset.extensions import cache_manager
 from superset.models import core as models
 from superset.models.dashboard import Dashboard
 from superset.models.slice import Slice
-from superset.models.sql_lab import Query
+from superset.models.sql_lab import Query, TabState
 from superset.result_set import SupersetResultSet
 from superset.sql.parse import Table
 from superset.utils import core as utils, json
@@ -711,6 +711,38 @@ class TestCore(SupersetTestCase):
         data["latest_query_id"] = "null"
         response = self.client.put(f"/tabstateview/{tab_state_id}", data=data)
         assert response.status_code == 200
+
+    def test_tabstate_update_ignores_non_whitelisted_fields(self):
+        self.login(ADMIN_USERNAME)
+        owner_id = self.get_user(ADMIN_USERNAME).id
+        # create a tab
+        data = {
+            "queryEditor": json.dumps(
+                {
+                    "name": "Untitled Query foo",
+                    "dbId": 1,
+                    "schema": None,
+                    "autorun": False,
+                    "sql": "SELECT ...",
+                    "queryLimit": 1000,
+                }
+            )
+        }
+        resp = self.get_json_resp("/tabstateview/", data=data)
+        tab_state_id = resp["id"]
+        # attempt to overwrite sensitive columns alongside a legitimate one
+        data = {
+            "sql": json.dumps("select 1"),
+            "user_id": json.dumps(-1),
+            "id": json.dumps(-1),
+        }
+        response = self.client.put(f"/tabstateview/{tab_state_id}", data=data)
+        assert response.status_code == 200
+        tab_state = db.session.query(TabState).filter_by(id=tab_state_id).one()
+        # whitelisted field is applied, sensitive fields are untouched
+        assert tab_state.sql == "select 1"
+        assert tab_state.id == tab_state_id
+        assert tab_state.user_id == owner_id
 
     def test_virtual_table_explore_visibility(self):
         # test that default visibility it set to True
