@@ -345,3 +345,43 @@ def test_smtp_password_sourced_from_env(
         # Restore the module to its baseline so other tests are unaffected.
         monkeypatch.delenv("SMTP_PASSWORD", raising=False)
         importlib.reload(superset.config)
+
+
+@pytest.mark.parametrize(
+    "env_var, config_key, env_value, expected",
+    [
+        ("TALISMAN_FORCE_HTTPS", "force_https", None, False),
+        ("TALISMAN_FORCE_HTTPS", "force_https", "true", True),
+        ("TALISMAN_FORCE_HTTPS", "force_https", "false", False),
+        ("TALISMAN_SESSION_COOKIE_SECURE", "session_cookie_secure", None, False),
+        ("TALISMAN_SESSION_COOKIE_SECURE", "session_cookie_secure", "true", True),
+        ("TALISMAN_SESSION_COOKIE_SECURE", "session_cookie_secure", "false", False),
+    ],
+)
+def test_talisman_https_settings_sourced_from_env(
+    monkeypatch: pytest.MonkeyPatch,
+    env_var: str,
+    config_key: str,
+    env_value: str | None,
+    expected: bool,
+) -> None:
+    """
+    ``TALISMAN_FORCE_HTTPS`` and ``TALISMAN_SESSION_COOKIE_SECURE`` are read from
+    the matching environment variables and default to ``False`` for dev
+    compatibility. Their values propagate into both Talisman config dicts.
+    """
+    import superset.config
+
+    if env_value is None:
+        monkeypatch.delenv(env_var, raising=False)
+    else:
+        monkeypatch.setenv(env_var, env_value)
+
+    try:
+        importlib.reload(superset.config)
+        assert superset.config.TALISMAN_CONFIG[config_key] == expected
+        assert superset.config.TALISMAN_DEV_CONFIG[config_key] == expected
+    finally:
+        # Restore the module to its baseline so other tests are unaffected.
+        monkeypatch.delenv(env_var, raising=False)
+        importlib.reload(superset.config)

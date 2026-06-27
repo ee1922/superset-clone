@@ -2289,6 +2289,18 @@ TALISMAN_ENABLED = utils.cast_to_boolean(os.environ.get("TALISMAN_ENABLED", True
 # For more information on setting up Talisman, please refer to
 # https://superset.apache.org/docs/configuration/networking-settings/#changing-flask-talisman-csp
 
+# Whether Talisman should redirect all HTTP requests to HTTPS and mark the
+# session cookie as secure. Both default to False for local/dev compatibility.
+# In production deployments served over HTTPS, set TALISMAN_FORCE_HTTPS and
+# TALISMAN_SESSION_COOKIE_SECURE to True (e.g. via environment variables) to
+# enforce HTTPS and restrict cookies to secure connections.
+TALISMAN_FORCE_HTTPS = utils.cast_to_boolean(
+    os.environ.get("TALISMAN_FORCE_HTTPS", False)
+)
+TALISMAN_SESSION_COOKIE_SECURE = utils.cast_to_boolean(
+    os.environ.get("TALISMAN_SESSION_COOKIE_SECURE", False)
+)
+
 TALISMAN_CONFIG = {
     "content_security_policy": {
         "base-uri": ["'self'"],
@@ -2332,8 +2344,8 @@ TALISMAN_CONFIG = {
         "script-src": ["'self'", "'strict-dynamic'"],
     },
     "content_security_policy_nonce_in": ["script-src"],
-    "force_https": False,
-    "session_cookie_secure": False,
+    "force_https": TALISMAN_FORCE_HTTPS,
+    "session_cookie_secure": TALISMAN_SESSION_COOKIE_SECURE,
 }
 # React requires `eval` to work correctly in dev mode
 TALISMAN_DEV_CONFIG = {
@@ -2379,8 +2391,8 @@ TALISMAN_DEV_CONFIG = {
         "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
     },
     "content_security_policy_nonce_in": ["script-src"],
-    "force_https": False,
-    "session_cookie_secure": False,
+    "force_https": TALISMAN_FORCE_HTTPS,
+    "session_cookie_secure": TALISMAN_SESSION_COOKIE_SECURE,
 }
 
 #
