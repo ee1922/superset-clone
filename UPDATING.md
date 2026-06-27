@@ -24,6 +24,12 @@ assists people when migrating to a new version.
 
 ## Next
 
+### `SupersetMetastoreCache` defaults to the JSON codec
+
+`SupersetMetastoreCache` now defaults to `JsonKeyValueCodec` instead of `PickleKeyValueCodec` when no `CODEC` is supplied in the cache config. `pickle.loads()` is inherently unsafe for untrusted data, so the safer JSON serializer is used by default. Deployments that explicitly set `CODEC` (including the built-in `FILTER_STATE_CACHE_CONFIG` and `EXPLORE_FORM_DATA_CACHE_CONFIG`, which already use `JsonKeyValueCodec`) are unaffected.
+
+Deployments that relied on the implicit pickle default to cache non-JSON-serializable values (e.g. tuples, which round-trip as lists under JSON) must explicitly set `"CODEC": PickleKeyValueCodec()` to preserve the previous behavior, keeping in mind the associated security risk.
+
 ### Pivot table First/Last aggregations follow data order
 
 The pivot table chart's `First` and `Last` aggregations now return the first and last value in data (query result) order, instead of effectively returning the minimum and maximum. Existing pivot tables that use these aggregations for totals/subtotals may show different values after upgrading. For deterministic results, ensure the underlying query has a stable sort order.
