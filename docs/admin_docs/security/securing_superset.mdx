@@ -116,6 +116,10 @@ Superset can use Flask-Talisman to set security headers. However, it must be exp
 
 Here's the documentation section how how to set up Talisman: https://superset.apache.org/admin-docs/security/#content-security-policy-csp
 
+> #### HTTPS enforcement and secure cookies
+>
+> Talisman's `force_https` and `session_cookie_secure` settings default to `False` so Superset works out of the box over plain HTTP in local development. For production deployments served over HTTPS, enable both by setting the `TALISMAN_FORCE_HTTPS` and `TALISMAN_SESSION_COOKIE_SECURE` environment variables to `True` (or by overriding `TALISMAN_CONFIG` in your `superset_config.py`). This redirects HTTP requests to HTTPS and restricts the session cookie to secure connections.
+
 ### **Database Security**
 
 > #### ❗ Superset is Not a Database Firewall
